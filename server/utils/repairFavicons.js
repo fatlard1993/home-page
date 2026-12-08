@@ -6,16 +6,20 @@ import { sniffImageType } from './imageType';
 // only counts if its bytes are an image: entries saved before fetches were
 // byte-checked can hold soft-404 HTML, or a real icon under the type the far
 // end claimed. The bytes are the truth, so a good icon under the wrong label
-// is relabeled in place rather than re-fetched.
+// is relabeled in place rather than re-fetched. The label only says there is
+// an image, since the favicon route serves the type its bytes show, so an image
+// label is kept as it is: a shared layer is repaired on every machine that
+// lists it, and each would otherwise write the type of its own copy.
 //
 // Returns what happened: 'present', 'relabeled', 'fetched', 'discarded'
 // (unusable bytes, nothing to replace them with), 'unreachable' or 'skipped'.
 export const repairFavicon = async (id, bookmark, { fetchDataUri = fetchFaviconDataUri } = {}) => {
 	const stored = await readFavicon(id);
 	const storedType = stored && sniffImageType(stored);
+	const labeled = bookmark.favicon?.startsWith('image/');
 
 	if (storedType) {
-		if (bookmark.favicon === storedType) return 'present';
+		if (labeled) return 'present';
 
 		bookmark.favicon = storedType;
 
@@ -26,7 +30,7 @@ export const repairFavicon = async (id, bookmark, { fetchDataUri = fetchFaviconD
 
 	if (fetched) {
 		await saveFavicon(id, fetched.buffer, fetched.contentType);
-		bookmark.favicon = fetched.contentType;
+		if (!labeled) bookmark.favicon = fetched.contentType;
 
 		return 'fetched';
 	}

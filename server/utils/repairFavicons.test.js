@@ -54,6 +54,21 @@ describe('repairFavicon', () => {
 		expect(bookmark.favicon).toBe('image/x-icon');
 	});
 
+	// A shared layer's bookmarks are repaired on every machine that lists it, each with its own fetched bytes: an
+	// image label that only names a different image type would be rewritten back and forth in the shared file
+	test('an image label is kept, whether the image this machine holds or fetches is of that type or another', async () => {
+		await store('ico', ICO);
+		const held = { url: 'https://ico.test', favicon: 'image/png' };
+
+		expect(await repairFavicon('ico', held, { fetchDataUri: never })).toBe('present');
+		expect(held.favicon).toBe('image/png');
+
+		const fetched = { url: 'https://elsewhere.test', favicon: 'image/x-icon' };
+
+		expect(await repairFavicon('elsewhere', fetched, { fetchDataUri: async () => pngDataUri })).toBe('fetched');
+		expect(fetched.favicon).toBe('image/x-icon');
+	});
+
 	test('a stored soft-404 html page counts as absent and is replaced by a fresh fetch', async () => {
 		await store('soft404', HTML);
 		const bookmark = { url: 'https://soft404.test', favicon: 'text/html' };
