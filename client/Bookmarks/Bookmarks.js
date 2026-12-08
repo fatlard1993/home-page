@@ -12,7 +12,15 @@ import {
 } from '@vanilla-bean/components';
 import { random as randomColor } from '@ctrl/tinycolor';
 
-import { getBookmarks, getCategories, getSearchEngines, getSearchResult, updateBookmark, updateCategory } from '../api';
+import {
+	getBookmarks,
+	getCategories,
+	getLayers,
+	getSearchEngines,
+	getSearchResult,
+	updateBookmark,
+	updateCategory,
+} from '../api';
 
 import CategoryDialog from './CategoryDialog';
 import BookmarkDialog from './BookmarkDialog';
@@ -74,6 +82,9 @@ export default class Bookmarks extends View {
 		this.renderLoader();
 
 		this.activatedEngines = new Set();
+
+		// A server that can't say leaves every category the profile's own, as it was before layers
+		this.layers = (await getLayers()).body ?? [];
 
 		this.categories = await getCategories({
 			scope: this.signal,
@@ -266,6 +277,7 @@ export default class Bookmarks extends View {
 				new BookmarksContainer({
 					appendTo: this.content,
 					label: category.name,
+					layer: this.layers.find(({ id }) => id && id === category.layer)?.name,
 					categoryId,
 					// A bookmark without its own color inherits the category's, matching the picker's preview
 					bookmarks: categoryBookmarks.map(bookmark => ({ ...bookmark, color: bookmark.color || category.color })),
@@ -425,7 +437,7 @@ export default class Bookmarks extends View {
 					},
 					{
 						textContent: `Edit ${category.name}`,
-						onPointerPress: () => new CategoryDialog({ category }),
+						onPointerPress: () => new CategoryDialog({ category, layers: this.layers }),
 					},
 					{
 						textContent: `Delete ${category.name}`,
@@ -448,7 +460,7 @@ export default class Bookmarks extends View {
 					},
 					{
 						textContent: 'Add a category',
-						onPointerPress: () => new CategoryDialog(),
+						onPointerPress: () => new CategoryDialog({ layers: this.layers }),
 					},
 					{
 						textContent: 'Edit in batch',

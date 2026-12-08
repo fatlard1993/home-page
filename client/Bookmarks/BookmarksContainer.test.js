@@ -1,4 +1,4 @@
-import { findByRole, queryByRole, getByRole, fireEvent } from '@testing-library/dom';
+import { findByRole, queryByRole, getAllByText, getByRole, fireEvent } from '@testing-library/dom';
 
 import BookmarksContainer from './BookmarksContainer';
 
@@ -13,6 +13,13 @@ describe('BookmarksContainer', () => {
 		await findByRole(container, 'link');
 
 		expect(bc.elem).toBeDefined();
+	});
+
+	test("a shared category names its layer beside its heading, and the profile's own names none", () => {
+		new BookmarksContainer({ bookmarks: [], label: 'Lego', layer: 'hobbies', appendTo: container });
+		new BookmarksContainer({ bookmarks: [], label: 'Work', appendTo: container });
+
+		expect(getAllByText(container, /^shared:/).map(({ textContent }) => textContent)).toEqual(['shared: hobbies']);
 	});
 
 	test('renders bookmarks as real links outside batch mode', async () => {

@@ -18,6 +18,11 @@ export default class BookmarksContainer extends styled(
 		pointer-events: none;
 	}
 
+	.categoryLayer {
+		font-size: 0.8em;
+		opacity: 0.7;
+	}
+
 	&.batchEdit .categoryName {
 		pointer-events: auto;
 		cursor: grab;
@@ -155,6 +160,13 @@ export default class BookmarksContainer extends styled(
 				this.linkContainer.content(value.map(bookmark => this._buildBookmark(bookmark)));
 			},
 		},
+		// The shared layer the category is kept in, named beside it; nothing for the profile's own
+		layer: {
+			set(value) {
+				this._layerText.elem.textContent = value ? `shared: ${value}` : '';
+				this._layerText.elem.hidden = !value;
+			},
+		},
 		categoryId: {
 			set(value) {
 				this.setAttributes({ 'data-category-id': value || '' });
@@ -188,6 +200,7 @@ export default class BookmarksContainer extends styled(
 		const header = new Elem({ addClass: 'categoryHeader', appendTo: this });
 
 		this._labelText = new SectionLabel({ addClass: 'categoryName', inRow: true, appendTo: header });
+		this._layerText = new Elem({ tag: 'span', addClass: 'categoryLayer', hidden: true, appendTo: header });
 
 		if (this.options.batchEdit && this.options.categoryId) {
 			this._categoryButton = new Button({

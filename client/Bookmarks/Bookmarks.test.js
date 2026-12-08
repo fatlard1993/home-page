@@ -826,6 +826,7 @@ describe('no match', () => {
 			options: { search },
 			bookmarks: { status: 'success', body: { b1: { id: 'b1', name: 'Mail', url: 'mail.test', category: '' } } },
 			categories: { status: 'success', body: {} },
+			layers: [],
 			engines: { body: { web: { id: 'web', label: 'Web', default: true }, wiki: { id: 'wiki', label: 'Wiki' } } },
 			searchResults: { web: { status: 'success', body: results } },
 			activatedEngines: new Set(),

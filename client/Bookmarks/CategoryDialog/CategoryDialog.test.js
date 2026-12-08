@@ -1,4 +1,4 @@
-import { findByRole } from '@testing-library/dom';
+import { findByRole, queryByRole } from '@testing-library/dom';
 
 import CategoryDialog from './CategoryDialog';
 
@@ -26,6 +26,31 @@ describe('CategoryDialog', () => {
 
 		expect(dialog.elem).toBeDefined();
 		await findByRole(container, 'dialog');
+	});
+
+	test('a profile with shared layers can choose which file the category is kept in', async () => {
+		const layers = [
+			{ id: '', name: 'This profile' },
+			{ id: '../shared/hobbies.json', name: 'hobbies' },
+		];
+
+		new CategoryDialog({
+			category: { id: 'c', name: 'Lego', layer: '../shared/hobbies.json' },
+			layers,
+			appendTo: container,
+		});
+
+		const select = await findByRole(container, 'combobox', { name: 'Shared with', hidden: true });
+
+		expect([...select.options].map(option => option.textContent)).toEqual(['Only this profile', 'hobbies']);
+		expect(select.value).toBe('../shared/hobbies.json');
+	});
+
+	test('a profile with no shared layers is not asked', async () => {
+		new CategoryDialog({ layers: [{ id: '', name: 'This profile' }], appendTo: container });
+
+		await findByRole(container, 'dialog', { hidden: true });
+		expect(queryByRole(container, 'combobox', { name: 'Shared with', hidden: true })).toBeNull();
 	});
 
 	test('must require a Name', async () => {

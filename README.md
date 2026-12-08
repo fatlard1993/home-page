@@ -47,6 +47,22 @@ bun scripts/fetch-favicons.js                        # ~/.homePage.json
 HOME_PAGE_DB=/path/to/other.json bun scripts/fetch-favicons.js
 ```
 
+## Shared bookmarks
+
+Profiles that share categories can keep one copy of them. List the shared files in the profile's database under `layers`. Each one is an ordinary home-page database, and its path is taken relative to the profile file's real location, so a symlinked `~/.homePage.json` still finds it:
+
+```json
+{
+	"layers": ["../../shared/home-page/hobbies.json", "../../shared/home-page/search-engines.json"],
+	"bookmarks": {},
+	"categories": {}
+}
+```
+
+A layer's categories, bookmarks and search engines show as the profile's own, and an edit is written back to the file it came from. A category is shared or local as a whole: its bookmarks live in its file, so a link added to a shared category reaches every profile that lists the layer. Editing a category offers "Shared with" to move it, and its bookmarks, between the profile and its layers. Shared categories are labeled with their layer's name. New categories and search engines start out local. Favicons sit in a `<layer name>-favicons` folder beside each layer.
+
+The server holds every file in memory, so restart it after pulling changes to a layer, or its next write puts back what it last saw.
+
 ## CLI Options
 
 | Flag         | Alias | Default            | Description                    |
@@ -72,7 +88,7 @@ bun test
 server/
   index.js              Entry point — CLI args, database init, seed, server start (the library's serve, handleExit, devConsole)
   database/
-    database.js         The JSON file (the library's openDatabase) and its favicons folder
+    database.js         The profile's JSON file and its shared layers, merged for reading and split again for writing, and their favicon folders
     bookmarks.js        Bookmark store (createStore; inline category creation, refuses non-http(s) schemes)
     categories.js       Category store (afterDelete: cascade to bookmarks)
     searchEngines.js    Search engine store
@@ -128,6 +144,7 @@ Endpoints accept and return JSON, except `GET /bookmarks/:id/favicon`, which ret
 | `PATCH`  | `/search/engines/:id`     | Update search engine                                    |
 | `DELETE` | `/search/engines/:id`     | Delete search engine                                    |
 | `GET`    | `/search/:provider/:term` | Execute search with a configured engine                 |
+| `GET`    | `/layers`                 | The profile's own file (`id: ""`) and its shared layers |
 | `GET`    | `/brand-color`            | A site's theme color (query: `url`)                     |
 | `GET`    | `/favicon-preview`        | A site's favicon and its color (query: `url`)           |
 
