@@ -4,9 +4,10 @@ import path from 'path';
 import database from '../database';
 import { sniffImageType } from './imageType';
 
-const filePath = id => path.join(database.faviconsDir, id);
+const filePath = id => path.join(database.faviconsDirFor(id), id);
 
 export const saveFavicon = async (id, buffer, contentType) => {
+	await fs.mkdir(database.faviconsDirFor(id), { recursive: true });
 	await fs.writeFile(filePath(id), buffer);
 
 	return contentType;

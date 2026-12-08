@@ -22,7 +22,7 @@ await database.init({ path: process.env.HOME_PAGE_DB || path.join(os.homedir(), 
 
 const counts = { present: 0, relabeled: 0, fetched: 0, discarded: 0, unreachable: 0, skipped: 0 };
 
-for (const [id, bookmark] of Object.entries(database.db.data.bookmarks || {})) {
+for (const [id, bookmark] of Object.entries(database.data.bookmarks)) {
 	const outcome = await repairFavicon(id, bookmark);
 
 	counts[outcome]++;

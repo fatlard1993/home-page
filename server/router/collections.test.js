@@ -27,7 +27,7 @@ describe('collection routes', () => {
 	// Search engines go through the same crudRoutes, but search.test.js mocks their module for the whole run
 	for (const path of ['/bookmarks', '/categories']) {
 		test(`${path}: an inherited key is not found, and changing one touches nothing`, async () => {
-			const before = JSON.stringify(database.db.data);
+			const before = JSON.stringify(database.data);
 
 			for (const id of ['__proto__', 'toString', 'constructor']) {
 				expect((await call('GET', `${path}/${id}`)).status).toBe(404);
@@ -35,7 +35,7 @@ describe('collection routes', () => {
 				expect((await call('DELETE', `${path}/${id}`)).status).toBe(404);
 			}
 
-			expect(JSON.stringify(database.db.data)).toBe(before);
+			expect(JSON.stringify(database.data)).toBe(before);
 			expect({}.polluted).toBeUndefined();
 		});
 
@@ -43,7 +43,7 @@ describe('collection routes', () => {
 			const response = await call('GET', `${path}?id=toString`);
 
 			expect(response.status).toBe(200);
-			expect(await response.json()).toEqual(database.db.data[path.slice(1)]);
+			expect(await response.json()).toEqual(database.data[path.slice(1)]);
 		});
 	}
 });

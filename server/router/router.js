@@ -1,4 +1,8 @@
+import path from 'path';
+
 import { requestMatch, serveApp } from '@vanilla-bean/components/app';
+
+import database from '../database';
 
 import { searchProvider } from '../utils/search';
 import { detectBrandColor } from '../utils/brandColor';
@@ -30,6 +34,11 @@ const router = async request => {
 
 			return new Response('Search Failed', { status: 500 });
 		}
+	}
+
+	match = requestMatch('GET', '/layers', request);
+	if (match) {
+		return Response.json(database.layerIds.map(id => ({ id, name: id ? path.basename(id, '.json') : 'This profile' })));
 	}
 
 	match = requestMatch('GET', '/brand-color', request);

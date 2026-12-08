@@ -39,3 +39,19 @@ no field list to complete, so it is each collection's `createStore` declaration 
 - new records always have complete field sets; reads of old records return their stored values unchanged
   - do missing fields default to empty string, not null?
   - does a record stored before a field was declared read back with its stored values unchanged?
+
+## Layers
+
+**module:** `server/database/database.js`
+
+A profile's file can list shared files in `layers`, paths relative to its real location, so several profiles
+keep one copy of the categories they have in common. The stores see one merged set of records; a write puts
+each record back into its own file. A category names its file in a `layer` field that is kept in memory only.
+Its bookmarks go wherever it is, so a category is shared or local as a whole. A profile keeping a few links of
+its own inside a shared category was turned down: every new bookmark would need a choice of file, and a local
+category does the same job. Each file is rewritten only when its own records change.
+
+- a bookmark added to a shared category is written to the layer's file, not the profile's
+  - does the layer's file hold the new bookmark while the profile's does not?
+- a change to the profile's own records leaves every layer's file untouched
+  - is the layer's file unmodified after a local bookmark is renamed?
