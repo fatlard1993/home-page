@@ -196,6 +196,26 @@ describe('a listing engine, whose URL has no :term', () => {
 		]);
 	});
 
+	test("names are matched as words: an apostrophe, accent or dash in either doesn't keep them apart", async () => {
+		engines.l = listingEngine('https://list.example/fold');
+		fetchResponse.json = listing(["Let's Cook", 'Café Mod', 'Sodium-Extra']);
+
+		expect((await searchProvider('l', 'lets cook')).map(({ name }) => name)).toEqual(["Let's Cook"]);
+		expect((await searchProvider('l', 'LET\u2019S')).map(({ name }) => name)).toEqual(["Let's Cook"]);
+		expect((await searchProvider('l', 'cafe')).map(({ name }) => name)).toEqual(['Café Mod']);
+		expect((await searchProvider('l', 'sodium extra')).map(({ name }) => name)).toEqual(['Sodium-Extra']);
+	});
+
+	test('the words of a term match in any order, after every name that has the term whole', async () => {
+		engines.l = listingEngine('https://list.example/words');
+		fetchResponse.json = listing(['Cook Lets Go', 'Lets Cook More']);
+
+		expect((await searchProvider('l', 'lets cook')).map(({ name }) => name)).toEqual([
+			'Lets Cook More',
+			'Cook Lets Go',
+		]);
+	});
+
 	test('equal matches go to the higher rank property first', async () => {
 		engines.l = listingEngine('https://list.example/weigh', { rankProperty: 'stars' });
 		fetchResponse.json = async () => ({

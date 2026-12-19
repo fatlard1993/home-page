@@ -56,20 +56,34 @@ const cachedListing = (engine, load) => {
 	return results;
 };
 
-// Exact names first, then names that start with the term, then the rest that contain it; ties go to the higher weight,
-// then keep the listing's order
+// Names and terms compared as words: case, accents and apostrophes dropped ("Let's" is "lets"), other punctuation a
+// space ("Sodium-Extra" is "sodium extra")
+const fold = text =>
+	text
+		.normalize('NFKD')
+		.replace(/\p{M}/gu, '')
+		.toLowerCase()
+		.replace(/['\u2019]/g, '')
+		.replace(/[^\p{L}\p{N}]+/gu, ' ')
+		.trim();
+
+// Exact names first, then names that start with the term, then names it is in, then names with each of its words in
+// any order; ties go to the higher weight, then keep the listing's order
 const matchListing = (entries, term) => {
-	const needle = term.trim().toLowerCase();
+	const needle = fold(term);
 
 	if (!needle) return [];
 
+	const words = needle.split(' ');
+
 	const rank = name => {
-		const haystack = name.toLowerCase();
+		const haystack = fold(name);
 
 		if (haystack === needle) return 0;
 		if (haystack.startsWith(needle)) return 1;
+		if (haystack.includes(needle)) return 2;
 
-		return haystack.includes(needle) ? 2 : -1;
+		return words.every(word => haystack.includes(word)) ? 3 : -1;
 	};
 
 	return entries
