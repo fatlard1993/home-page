@@ -6,7 +6,7 @@ import context, { takeTypedEarly } from '../context';
 import BookmarkDialog from './BookmarkDialog';
 import CategoryDialog from './CategoryDialog';
 import SearchEngineDialog from './SearchEngineDialog';
-import { fixLink } from './util';
+import { fixLink, menuMaxWidth } from './util';
 
 export default class BookmarksToolbar extends Toolbar {
 	static schema = {
@@ -19,7 +19,7 @@ export default class BookmarksToolbar extends Toolbar {
 	};
 
 	build() {
-		this.contextMenu = new ContextMenu({ appendTo: this });
+		this.contextMenu = new ContextMenu({ appendTo: this, maxWidth: menuMaxWidth });
 
 		// Spaces around a term are typing, not searching: the engines would be asked for a blank term
 		const handOn = value => this.options.search(value.trim());

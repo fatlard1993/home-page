@@ -32,7 +32,7 @@ import deleteBookmarkWithUndo from './deleteBookmarkWithUndo';
 import confirmDiscardBatch from './confirmDiscardBatch';
 import deleteWithUndo from './deleteWithUndo';
 
-import { batchFieldsChanged, saveRecentColor, sortedIds } from './util';
+import { batchFieldsChanged, menuMaxWidth, saveRecentColor, sortedIds } from './util';
 import DeleteCategoryDialog from './DeleteCategoryDialog';
 
 // Tolerant fuzzy: allows insertions, substitutions, transpositions, and deletions within matches
@@ -74,7 +74,7 @@ export default class Bookmarks extends View {
 			padding: `0 ${theme.space.md}`,
 			style: { display: 'flex', flexDirection: 'column', gap: theme.space.xs },
 		});
-		this.contextMenu = new ContextMenu({ appendTo: this });
+		this.contextMenu = new ContextMenu({ appendTo: this, maxWidth: menuMaxWidth });
 
 		this._setupBatchDnd();
 		this._setupBatchGuards();

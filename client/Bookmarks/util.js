@@ -8,6 +8,9 @@ const hostnameRegex = /^(.+:\/\/)[^:]+?(:\d{1,5})?(\/.*)?$/;
 const localhostRegex = /^(.+:\/\/)?localhost(:\d{1,5})?(\/.*)?$/i;
 
 // A field's validate: an empty value is refused
+// Menu items carry bookmark, category and engine names, which the library's 240px default cuts short
+export const menuMaxWidth = 420;
+
 export const required = value => (value ? null : 'Required');
 
 export const isLink = url =>
