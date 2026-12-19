@@ -27,6 +27,8 @@ export default class SearchEngineDialog extends FormDialog {
 			nameResultsPath: '',
 			nameProperty: '',
 			urlProperty: '',
+			resultUrl: '',
+			rankProperty: '',
 			limit: 5,
 			default: false,
 			...fields,
@@ -46,14 +48,13 @@ export default class SearchEngineDialog extends FormDialog {
 				{
 					key: 'url',
 					label: 'URL',
-					placeholder: 'https://api.example.com/search?q=:term',
+					placeholder: 'https://api.example.com/search?q=:term (no :term = a whole list, matched by name)',
 					validate: required,
 				},
 				{
 					key: 'resultsPath',
 					label: 'Results Path',
-					placeholder: 'JSON key for results array',
-					validate: required,
+					placeholder: 'JSON key for results array (blank = the response is the array)',
 				},
 				{
 					key: 'nameResultsPath',
@@ -62,6 +63,18 @@ export default class SearchEngineDialog extends FormDialog {
 				},
 				{ key: 'nameProperty', label: 'Name Property', placeholder: 'Field for display name (blank = item itself)' },
 				{ key: 'urlProperty', label: 'URL Property', placeholder: 'Field for URL (blank = item itself)' },
+				{
+					key: 'resultUrl',
+					label: 'Result URL',
+					placeholder: 'https://example.com/:owner/:name, each :field from the result (blank = URL Property)',
+				},
+				{
+					key: 'rankProperty',
+					label: 'Rank By',
+					placeholder: 'Number field; higher first among equal name matches',
+					// Only a listing is matched here; an engine given the term ranks its own results
+					condition: ({ url }) => !!url && !url.includes(':term'),
+				},
 				{ key: 'limit', InputComponent: Input, type: 'number' },
 				{
 					key: 'orderByProperty',

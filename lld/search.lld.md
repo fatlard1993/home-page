@@ -2,7 +2,7 @@
 
 > server/database/searchEngines.js
 
-Search extends the bookmark model to queries. Engines are user-configurable records in the same database as bookmarks -- the user controls what search means. An engine requires a URL template with a `:term` placeholder; without it there is no search, just a link.
+Search extends the bookmark model to queries. Engines are user-configurable records in the same database as bookmarks -- the user controls what search means. An engine's URL template carries the term in a `:term` placeholder. A URL without one is a listing: the same whole list for every term, fetched once and matched by name on the server.
 
 The document points at the engine record by default, because that is where an engine is defined. The
 groups that describe *searching* override the module to `server/utils/search.js`, which is where the
@@ -64,3 +64,18 @@ makes the claim readable as a statement about that configuration.
   - searchProvider((await Subject.create({ label: "L", url: "https://lld.test/?q=:term", resultsPath: "items", nameProperty: "title", orderBy: { property: "", direction: "asc" } })).id, "x") captures r -> r[0].name === "beta"
 - an ordered engine that matches nothing returns an empty list rather than failing // a search with no results is an ordinary outcome, and sorting is something you do to results you have
   - searchProvider((await Subject.create({ label: "L", url: "https://lld.test/?q=:term", resultsPath: "missing", orderBy: "name" })).id, "x") captures r -> r.length === 0
+
+## A URL without `:term` is a listing
+
+**module:** `server/utils/search.js`
+**method:** `searchProvider`
+**mock-http:** `{ "items": [{ "name": "Sodium Extra", "host": "github", "repo": "a/extra", "stars": 900 }, { "name": "Sodium", "host": "github", "repo": "b/fork", "stars": 2 }, { "name": "Not Sodium", "host": "github", "repo": "c/not", "stars": 7 }, { "name": "Sodium", "host": "codeberg", "repo": "d/real", "stars": 5000 }] }`
+
+A static site publishes its whole index as one file and has no query API. The engine fetches that file once, and the server matches the term against it.
+
+- the term is matched against each entry's name: exact names first, then names it starts, then names it is in // the closer match is the one asked for
+  - searchProvider((await Subject.create({ label: "L", url: "https://lld.test/rank", resultsPath: "items", nameProperty: "name" })).id, "sodium") captures r -> r.length === 4 && r[1].name === "Sodium" && r[2].name === "Sodium Extra" && r[3].name === "Not Sodium"
+- among equal matches, the higher `rankProperty` comes first, so a mod's popular repository leads its forks // a name alone does not tell the original from its copies, and the listing's own order is alphabetical
+  - searchProvider((await Subject.create({ label: "L", url: "https://lld.test/weigh", resultsPath: "items", nameProperty: "name", urlProperty: "repo", rankProperty: "stars" })).id, "sodium") captures r -> r[0].url === "d/real" && r[1].url === "b/fork"
+- a `resultUrl` builds each link from the entry's own fields, for a listing that names its entries without linking them
+  - searchProvider((await Subject.create({ label: "L", url: "https://lld.test/links", resultsPath: "items", nameProperty: "name", resultUrl: "https://index.test/mod/:host/:repo", rankProperty: "stars" })).id, "sodium") captures r -> r[0].url === "https://index.test/mod/codeberg/d/real"

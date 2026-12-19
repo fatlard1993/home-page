@@ -98,7 +98,7 @@ server/
     categories.js       /categories CRUD endpoints
     searchEngines.js    /search/engines CRUD endpoints
   utils/
-    search.js           Search provider execution — fetches external APIs per engine config
+    search.js           Search provider execution — fetches external APIs per engine config, or matches the term in a whole listing kept for an hour
     defaultEngines.js   Seed data for search engines (Google, Stardew Wiki, Scryfall, Wikipedia, GitHub, npm)
     brandColor.js       A site's brand color, offered as a swatch in the bookmark dialog
     faviconColor.js     A site's favicon and its color, for the bookmark dialog's preview

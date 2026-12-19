@@ -18,6 +18,8 @@ export default createStore({
 		'nameResultsPath',
 		'nameProperty',
 		'urlProperty',
+		'resultUrl',
+		'rankProperty',
 		'limit',
 		'orderBy',
 		'default',

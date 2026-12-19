@@ -8,6 +8,7 @@ import searchEnginesDb from '../database/searchEngines';
 let searchProvider;
 let engines;
 let fetchResponse;
+let fetched;
 
 const originalFetch = globalThis.fetch;
 
@@ -27,7 +28,11 @@ beforeAll(async () => {
 		default: { ...searchEnginesDb, read: query => (query?.id ? engines[query.id] : engines) },
 	}));
 
-	globalThis.fetch = async () => fetchResponse;
+	globalThis.fetch = async url => {
+		fetched.push(url);
+
+		return fetchResponse;
+	};
 
 	({ searchProvider } = await import('./search.js'));
 });
@@ -39,6 +44,7 @@ afterAll(async () => {
 
 beforeEach(() => {
 	engines = {};
+	fetched = [];
 	fetchResponse = { ok: true, status: 200, statusText: 'OK', json: async () => ({}) };
 });
 
@@ -124,6 +130,13 @@ describe('searchProvider', () => {
 		]);
 	});
 
+	test('a blank results path reads the response itself as the list', async () => {
+		engines.e = { id: 'e', url: 'https://api.example/:term', resultsPath: '' };
+		fetchResponse.json = async () => ['x'];
+
+		expect(await searchProvider('e', 'x')).toEqual([{ name: 'x', url: 'x' }]);
+	});
+
 	test('a results path that lands on something other than a list finds nothing instead of failing', async () => {
 		engines.e = { id: 'e', url: 'https://api.example/:term', resultsPath: 'total' };
 		fetchResponse.json = async () => ({ total: 12 });
@@ -142,5 +155,101 @@ describe('searchProvider', () => {
 		fetchResponse = { ok: false, status: 500, statusText: 'Server Error', json: async () => ({}) };
 
 		await expect(searchProvider('e', 'x')).rejects.toThrow('Search API returned 500');
+	});
+
+	test('a result URL is filled from each result, one :field at a time', async () => {
+		engines.e = {
+			id: 'e',
+			url: 'https://api.example/:term',
+			resultsPath: 'items',
+			nameProperty: 'title',
+			resultUrl: 'https://site.example/mod/:host/:repo',
+		};
+		fetchResponse.json = async () => ({ items: [{ title: 'A', host: 'github', repo: 'owner/a' }] });
+
+		expect(await searchProvider('e', 'x')).toEqual([{ name: 'A', url: 'https://site.example/mod/github/owner/a' }]);
+	});
+});
+
+describe('a listing engine, whose URL has no :term', () => {
+	// The listing cache lives for the module, so each test reads its own URL
+	const listingEngine = (url, extra) => ({
+		id: 'l',
+		url,
+		resultsPath: 'items',
+		nameProperty: 'name',
+		urlProperty: 'url',
+		limit: 10,
+		...extra,
+	});
+
+	const listing = names => async () => ({ items: names.map(name => ({ name, url: `https://${name}.example` })) });
+
+	test('the term is matched against the names: exact first, then names it starts, then names it is in', async () => {
+		engines.l = listingEngine('https://list.example/rank');
+		fetchResponse.json = listing(['Iris Extra', 'Sodium Extra', 'Not Sodium', 'Sodium', 'Lithium', null]);
+
+		expect((await searchProvider('l', 'SODIUM')).map(({ name }) => name)).toEqual([
+			'Sodium',
+			'Sodium Extra',
+			'Not Sodium',
+		]);
+	});
+
+	test('equal matches go to the higher rank property first', async () => {
+		engines.l = listingEngine('https://list.example/weigh', { rankProperty: 'stars' });
+		fetchResponse.json = async () => ({
+			items: [
+				{ name: 'Sodium', url: 'https://fork.example', stars: 2 },
+				{ name: 'Sodium Plus', url: 'https://plus.example', stars: 900 },
+				{ name: 'Sodium', url: 'https://real.example', stars: 5000 },
+			],
+		});
+
+		expect((await searchProvider('l', 'sodium')).map(({ url }) => url)).toEqual([
+			'https://real.example',
+			'https://fork.example',
+			'https://plus.example',
+		]);
+	});
+
+	test('one fetch serves every term', async () => {
+		engines.l = listingEngine('https://list.example/once');
+		fetchResponse.json = listing(['Alpha', 'Beta']);
+
+		expect((await searchProvider('l', 'alp')).map(({ name }) => name)).toEqual(['Alpha']);
+		expect((await searchProvider('l', 'bet')).map(({ name }) => name)).toEqual(['Beta']);
+		expect(fetched).toEqual(['https://list.example/once']);
+	});
+
+	test('a failed fetch is not kept: the next search fetches again', async () => {
+		engines.l = listingEngine('https://list.example/flaky');
+		fetchResponse = { ok: false, status: 503, statusText: 'Unavailable', json: async () => ({}) };
+
+		await expect(searchProvider('l', 'a')).rejects.toThrow('Search API returned 503');
+
+		fetchResponse = { ok: true, status: 200, statusText: 'OK', json: listing(['Alpha']) };
+
+		expect((await searchProvider('l', 'a')).map(({ name }) => name)).toEqual(['Alpha']);
+		expect(fetched).toHaveLength(2);
+	});
+
+	test('an edited engine reads its listing afresh', async () => {
+		engines.l = listingEngine('https://list.example/edited');
+		fetchResponse.json = async () => ({ items: [{ name: 'Alpha', title: 'Omega', url: 'https://a.example' }] });
+
+		expect((await searchProvider('l', 'alpha')).map(({ name }) => name)).toEqual(['Alpha']);
+
+		engines.l = listingEngine('https://list.example/edited', { nameProperty: 'title' });
+
+		expect((await searchProvider('l', 'omega')).map(({ name }) => name)).toEqual(['Omega']);
+		expect(fetched).toHaveLength(2);
+	});
+
+	test('a blank term matches nothing rather than the whole list', async () => {
+		engines.l = listingEngine('https://list.example/blank');
+		fetchResponse.json = listing(['Alpha']);
+
+		expect(await searchProvider('l', '  ')).toEqual([]);
 	});
 });
