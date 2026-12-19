@@ -175,6 +175,41 @@ describe('BookmarkForm categories', () => {
 		expect(form.hasErrors()).toBe(true);
 	});
 
+	// "Add a bookmark to Work" opens the form on Work, before the category list has loaded to offer it
+	test('a form opened on a category keeps it once the category list loads', async () => {
+		categoriesResult = { body: { c1: { id: 'c1', name: 'Work' } } };
+
+		try {
+			const { form } = await render({ category: { id: 'c1', name: 'Work' } });
+
+			await settled(() =>
+				expect(form.inputElements.category.options.options.map(option => option.label ?? option)).toContain('Work'),
+			);
+
+			expect(form.inputElements.category.elem.value).toBe('c1');
+			expect(form.chosenCategory).toBe('c1');
+		} finally {
+			categoriesResult = { body: {} };
+		}
+	});
+
+	test('a bookmark being edited keeps its category once the category list loads', async () => {
+		categoriesResult = { body: { c1: { id: 'c1', name: 'Work' } } };
+
+		try {
+			const { form } = await render({ data: { id: 'b1', name: 'B', url: 'https://b.example', category: 'c1' } });
+
+			await settled(() =>
+				expect(form.inputElements.category.options.options.map(option => option.label ?? option)).toContain('Work'),
+			);
+
+			expect(form.inputElements.category.elem.value).toBe('c1');
+			expect(form.chosenCategory).toBe('c1');
+		} finally {
+			categoriesResult = { body: {} };
+		}
+	});
+
 	test('a refused category list leaves Default and New, and says why', async () => {
 		categoriesResult = { status: 'error', body: { error: 'Database busy' } };
 

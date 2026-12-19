@@ -149,6 +149,10 @@ export default class BookmarkForm extends Form {
 			append: [this.faviconLabel, this.faviconPreview, this.faviconUploadButton, this.faviconUploadInput],
 		});
 
+		// The category the form opened on is a real one the select can't offer until the list loads, so it shows Default
+		// meanwhile; kept here to put back then
+		this._openedCategory = this.options.data.category;
+
 		this.setOptions({
 			inputs: [
 				{ key: 'name', validate: required },
@@ -187,6 +191,8 @@ export default class BookmarkForm extends Form {
 		// The url field renders as a plain <input>, a void element that can't take children,
 		// so the favicon row can't go through the field's own `append` — insert it after instead.
 		this.inputElements.url.elem.parentElement.insertAdjacentElement('afterend', this.faviconRow.elem);
+
+		this._shownBeforeLoad = this.options.data.category;
 
 		this._populateAsyncFields();
 
@@ -337,6 +343,11 @@ export default class BookmarkForm extends Form {
 			{ label: 'New', value: this.uniqueId },
 			...Object.keys(categories).map(id => ({ label: categories[id]?.name, value: id })),
 		];
+
+		// Unless a category was picked while the list loaded
+		if (this.options.data.category === this._shownBeforeLoad && categories[this._openedCategory]) {
+			this.options.data.category = this._openedCategory;
+		}
 
 		if (!this.colorTouched) this._applyImplicitColor(this.options.data.category);
 
