@@ -40,6 +40,32 @@
 		<link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 		<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
 
+		<!-- A new tab is typed into before its app has loaded: keep those keys from the first moment for the search field -->
+		<script>
+			(() => {
+				let typed = '';
+
+				const keep = event => {
+					if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+					if (event.key === 'Backspace') typed = typed.slice(0, -1);
+					else if (event.key.length === 1) typed += event.key;
+					else return;
+
+					event.preventDefault();
+				};
+
+				addEventListener('keydown', keep, true);
+
+				window.takeTypedEarly = () => {
+					removeEventListener('keydown', keep, true);
+					window.takeTypedEarly = () => '';
+
+					return typed;
+				};
+			})();
+		</script>
+
 		<script type="module" src="./index.js"></script>
 	</head>
 	<body></body>

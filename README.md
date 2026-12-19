@@ -112,7 +112,8 @@ scripts/
   fetch-favicons.js     Runs repairFavicons over every bookmark (HOME_PAGE_DB overrides the database path)
 
 client/
-  index.js              Entry — keystroke buffering before hydration, page mount
+  index.html            Page shell — its first script keeps keys typed before the app loads, for the search field
+  index.js              Entry — page mount, "/" to the search field
   context.js            Shared state (pre-render search buffer)
   router.js             SPA router
   api/                  hypertether resources, invalidating each other's caches

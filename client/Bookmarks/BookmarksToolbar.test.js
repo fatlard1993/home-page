@@ -28,6 +28,34 @@ describe('BookmarksToolbar', () => {
 		]);
 	});
 
+	// The view joins the page only once its bookmarks load: a field focused before that would not keep it
+	test('what was typed before the field reached the page fills it and is searched, and the field takes focus then', async () => {
+		const searches = [];
+		const asked = [];
+		const parent = document.createElement('div');
+
+		window.takeTypedEarly = () => (asked.push(true), 'abc ');
+
+		try {
+			new BookmarksToolbar({ search: term => searches.push(term), appendTo: parent });
+
+			await new Promise(resolve => setTimeout(resolve));
+			expect(asked).toEqual([]);
+
+			container.append(parent);
+			await new Promise(resolve => setTimeout(resolve));
+
+			expect(asked).toEqual([true]);
+			const searchbox = await findByRole(container, 'searchbox');
+
+			expect(searchbox).toHaveValue('abc ');
+			expect(searchbox).toHaveFocus();
+			expect(searches).toEqual(['abc']);
+		} finally {
+			delete window.takeTypedEarly;
+		}
+	});
+
 	// The key handler is debounced, so each assertion waits past it
 	const settled = () => new Promise(resolve => setTimeout(resolve, 450));
 

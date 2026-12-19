@@ -1,7 +1,7 @@
 import { Button, ContextMenu, Input, Notify, Toolbar, debounce, failureReason } from '@vanilla-bean/components';
 
 import { getSearchEngines } from '../api';
-import context from '../context';
+import context, { takeTypedEarly } from '../context';
 
 import BookmarkDialog from './BookmarkDialog';
 import CategoryDialog from './CategoryDialog';
@@ -32,7 +32,16 @@ export default class BookmarksToolbar extends Toolbar {
 				width: auto;
 				flex: 1;
 			`,
-			value: context.preRenderSearch,
+			// Focus waits for the page: the view joins it only once the bookmarks have loaded, and focus on a field
+			// that isn't there does nothing. Until then index.html keeps what's typed.
+			onConnected: () => {
+				const typed = takeTypedEarly();
+
+				if (typed) this.search.options.value = typed;
+				this.search.elem.focus();
+				context.searchElem = this.search.elem;
+				if (typed.trim()) handOn(typed);
+			},
 			// The handler receives the keyboard event itself; there is no wrapper carrying an `event` field
 			onKeyDown: event => {
 				if (event.key === 'Escape') {
@@ -70,13 +79,6 @@ export default class BookmarksToolbar extends Toolbar {
 			}));
 
 			this.contextMenu.open({ x: event.clientX, y: event.clientY });
-		});
-
-		requestAnimationFrame(() => {
-			this.search.value = context.preRenderSearch;
-			this.search.elem.focus();
-			if (context.preRenderSearch.trim()) handOn(context.preRenderSearch);
-			context.searchElem = this.search.elem;
 		});
 
 		const addButton = new Button({
