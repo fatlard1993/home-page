@@ -56,12 +56,8 @@ const toastUndo = (content, restore) =>
 		actions: [{ textContent: 'Undo', onPointerPress: undoing(restore) }],
 	});
 
-const recreateCategory = async category =>
-	(
-		await accepted(
-			createCategory({ body: { name: category.name, color: category.color || '', order: category.order } }),
-		)
-	).body.id;
+const recreateCategory = async ({ name, color, order, layer }) =>
+	(await accepted(createCategory({ body: { name, color: color || '', order, layer } }))).body.id;
 
 /**
  * Delete bookmarks and categories, showing a notification with a time-limited Undo button

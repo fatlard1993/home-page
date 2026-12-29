@@ -248,6 +248,23 @@ describe('deleteCategoryWithUndo', () => {
 		]);
 	});
 
+	test('undo puts a shared category back in the layer it was in, its bookmarks moved or deleted', async () => {
+		const shared = { ...category, layer: 'household.json' };
+
+		await deleteCategoryWithUndo({ category: shared, bookmarks, moveTo: '' });
+		pressUndo();
+		await flush();
+
+		// The toast above keeps its button; only the newest one is pressed next
+		for (const toast of document.querySelectorAll('[role="status"]')) toast.remove();
+
+		await deleteCategoryWithUndo({ category: shared, bookmarks });
+		pressUndo();
+		await flush();
+
+		expect(only('createCategory').map(call => call.body.layer)).toEqual(['household.json', 'household.json']);
+	});
+
 	test('its bookmarks going with it, they are deleted and restored with it, favicons and all', async () => {
 		await deleteCategoryWithUndo({ category, bookmarks });
 
