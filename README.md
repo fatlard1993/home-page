@@ -1,161 +1,60 @@
 # home-page
 
-A bookmark management web application with fuzzy search and configurable search engine integrations.
+[![CI](https://github.com/fatlard1993/home-page/actions/workflows/ci.yml/badge.svg)](https://github.com/fatlard1993/home-page/actions/workflows/ci.yml)
 
-![Bookmarks as colored keys on category bands, with the search box and add button above](./img/scrot.png)
+A start page for your browser that you host yourself: your bookmarks as colored keys, and one box that searches them and the web.
 
-Typing filters the bookmarks at once and offers the configured search engines as chips below them:
+<p align="center"><a href="https://fatlard1993.github.io/home-page/"><img src="docs/read-the-docs.svg" alt="Read the docs at fatlard1993.github.io/home-page" width="360"></a></p>
 
-![A search for "docs" showing two matching Dev bookmarks and chips for Google, Stardew Wiki, Scryfall, Wikipedia, GitHub and npm](./img/search.png)
+![The page: a search box across the top, then a band for each category, Garden in green, Kitchen in orange, Listening in purple and Workshop in gold, each holding its bookmarks as colored keys](docs/home.png)
 
-<img src="./img/phone.png" alt="The bookmarks on a phone, each category a band of wrapping keys" width="300">
+## What it does
 
-## Setup
+### Open it and type
 
-Requires [Bun](https://bun.sh/).
+The search box has the keyboard as soon as the page is up, and keeps what you typed before that. Your bookmarks narrow as you type, misspellings and all. Below them, search engines answer right on the page: one with every search if you like, the rest when you press their names. Enter opens an address you typed, or searches Google for it.
+
+![A search for "bread": two bookmarks from Kitchen, four results from a recipe site's search engine, and the names of six more engines to ask](docs/search.png)
+
+Any site that answers a search with JSON can be an engine. More in [Searching](docs/searching.md).
+
+### Keep bookmarks the way you think of them
+
+Give a category a color and its bookmarks take it. Give a bookmark its own when it should stand out. Right-click anything to change it, or edit in batch to drag, paint and clear out a whole page of them at once. A deletion can be undone for ten seconds.
+
+![Batch editing: one bookmark and one whole category struck through, marked for deletion, with Cancel and Done in the bar above](docs/batch.png)
+
+More in [Bookmarks and categories](docs/bookmarks.md).
+
+### On every device at home
+
+It runs on one computer, and any browser on your network can open it. On a phone, hold a key for its menu.
+
+<img src="docs/phone.png" alt="The same bookmarks on a phone, the keys of each category wrapping onto more lines" width="300">
+
+Everything is in one JSON file of yours. Several people or computers can [share some of their categories](docs/your-file.md#sharing-categories) and keep the rest to themselves.
+
+## Get it
+
+Needs [Bun](https://bun.sh).
 
 ```sh
+git clone https://github.com/fatlard1993/home-page.git
+cd home-page
 bun install
+bun start    # http://localhost:8033
 ```
 
-`bun install` also sets up the git hooks and builds the client.
+Then press **+** to add your first bookmark. To keep it running and have your browser open to it, see [Running it](docs/running.md).
 
-## Run
+**Keep it at home.** There is no password: anyone who can reach it can read and change your bookmarks. [Who can reach it](docs/running.md#who-can-reach-it) says more.
 
-```sh
-# Production
-bun start
+## Learn more
 
-# Development (hot reload)
-bun run dev
-```
+Every page, also as a site at [fatlard1993.github.io/home-page](https://fatlard1993.github.io/home-page/):
 
-In development the server rebuilds the client when its files change and reloads open pages. Type `b` (or `build`) in its terminal to rebuild by hand, or `stop` to end it.
-
-## Run as a service
-
-`bun run service:enable` installs home-page as a background service on port 8033 that starts at login and restarts if it exits (a systemd user unit on Linux, a launchd agent on macOS), through the library's `vbc-service`. `bun run deploy` rebuilds the client and restarts it. The rest: `service:disable`, `service:start`, `service:stop`, `service:reload`, `service:status`, `service:logs`.
-
-On macOS, an install from before this used the label `com.justfatlard.home-page`: unload it (`launchctl unload ~/Library/LaunchAgents/com.justfatlard.home-page.plist`) before enabling. The Linux unit keeps its name, `home-page.service`.
-
-## Favicons
-
-A bookmark's favicon is fetched when it is saved with "Use site favicon" checked, or uploaded. A database copied from another machine, or one from before favicons were checked against their bytes, can hold entries whose icon is missing or unusable. One pass repairs them all:
-
-```sh
-bun scripts/fetch-favicons.js                        # ~/.homePage.json
-HOME_PAGE_DB=/path/to/other.json bun scripts/fetch-favicons.js
-```
-
-## Shared bookmarks
-
-Profiles that share categories can keep one copy of them. List the shared files in the profile's database under `layers`. Each one is an ordinary home-page database, and its path is taken relative to the profile file's real location, so a symlinked `~/.homePage.json` still finds it:
-
-```json
-{
-	"layers": ["../../shared/home-page/hobbies.json", "../../shared/home-page/search-engines.json"],
-	"bookmarks": {},
-	"categories": {}
-}
-```
-
-A layer's categories, bookmarks and search engines show as the profile's own, and an edit is written back to the file it came from. A category is shared or local as a whole: its bookmarks live in its file, so a link added to a shared category reaches every profile that lists the layer. Editing a category offers "Shared with" to move it, and its bookmarks, between the profile and its layers. Shared categories are labeled with their layer's name. New categories and search engines start out local. Favicons sit in a `<layer name>-favicons` folder beside each layer.
-
-The server holds every file in memory, so restart it after pulling changes to a layer, or its next write puts back what it last saw.
-
-## CLI Options
-
-| Flag         | Alias | Default            | Description                    |
-| ------------ | ----- | ------------------ | ------------------------------ |
-| `--database` | `-d`  | `~/.homePage.json` | Path to the JSON database file |
-| `--port`     | `-p`  | `8033`             | Server port                    |
-
-## Build
-
-```sh
-bun run build          # One-off production build (vbc-build, into client/build)
-```
-
-## Test
-
-```sh
-bun test
-```
-
-## Architecture
-
-```
-server/
-  index.js              Entry point — CLI args, database init, seed, server start (the library's serve, handleExit, devConsole)
-  database/
-    database.js         The profile's JSON file and its shared layers, merged for reading and split again for writing, and their favicon folders
-    bookmarks.js        Bookmark store (createStore; inline category creation, refuses non-http(s) schemes)
-    categories.js       Category store (afterDelete: cascade to bookmarks)
-    searchEngines.js    Search engine store
-  router/
-    router.js           Main request router — entity routers, search, brand color, favicon preview, then serveApp
-    bookmarks.js        /bookmarks CRUD (crudRoutes) and favicon upload
-    categories.js       /categories CRUD endpoints
-    searchEngines.js    /search/engines CRUD endpoints
-  utils/
-    search.js           Search provider execution — fetches external APIs per engine config, or matches the term in a whole listing kept for an hour
-    defaultEngines.js   Seed data for search engines (Google, Stardew Wiki, Scryfall, Wikipedia, GitHub, npm)
-    brandColor.js       A site's brand color, offered as a swatch in the bookmark dialog
-    faviconColor.js     A site's favicon and its color, for the bookmark dialog's preview
-    fetchHtml.js        A page's head, fetched bounded by size and time, for the two above
-    imageType.js        An image's type from its bytes, never from what the server said
-    dataUri.js          Parses the base64 data URI a favicon upload arrives as
-    faviconStorage.js   Favicon files, kept in a `<database name>-favicons` folder beside the database
-    repairFavicons.js   Re-fetches, relabels or clears favicons a browser can't draw
-
-scripts/
-  fetch-favicons.js     Runs repairFavicons over every bookmark (HOME_PAGE_DB overrides the database path)
-
-client/
-  index.html            Page shell — its first script keeps keys typed before the app loads, for the search field
-  index.js              Entry — page mount, "/" to the search field
-  context.js            Shared state (pre-render search buffer)
-  router.js             SPA router
-  api/                  hypertether resources, invalidating each other's caches
-  Bookmarks/            Main view — bookmark display, search, context menus, dialogs
-```
-
-## API
-
-Endpoints accept and return JSON, except `GET /bookmarks/:id/favicon`, which returns the image bytes.
-
-| Method   | Path                      | Description                                             |
-| -------- | ------------------------- | ------------------------------------------------------- |
-| `GET`    | `/bookmarks`              | List all bookmarks                                      |
-| `POST`   | `/bookmarks`              | Create bookmark                                         |
-| `GET`    | `/bookmarks/:id`          | Get bookmark                                            |
-| `PATCH`  | `/bookmarks/:id`          | Update bookmark                                         |
-| `DELETE` | `/bookmarks/:id`          | Delete bookmark                                         |
-| `GET`    | `/bookmarks/:id/favicon`  | The bookmark's stored favicon                           |
-| `PUT`    | `/bookmarks/:id/favicon`  | Store a favicon (body: `{ dataUri }`, a base64 image)   |
-| `DELETE` | `/bookmarks/:id/favicon`  | Remove the stored favicon                               |
-| `GET`    | `/categories`             | List all categories                                     |
-| `POST`   | `/categories`             | Create category                                         |
-| `GET`    | `/categories/:id`         | Get category                                            |
-| `PATCH`  | `/categories/:id`         | Update category                                         |
-| `DELETE` | `/categories/:id`         | Delete category (query: `moveTo` to reassign bookmarks) |
-| `GET`    | `/search/engines`         | List search engines                                     |
-| `POST`   | `/search/engines`         | Create search engine                                    |
-| `GET`    | `/search/engines/:id`     | Get search engine                                       |
-| `PATCH`  | `/search/engines/:id`     | Update search engine                                    |
-| `DELETE` | `/search/engines/:id`     | Delete search engine                                    |
-| `GET`    | `/search/:provider/:term` | Execute search with a configured engine                 |
-| `GET`    | `/layers`                 | The profile's own file (`id: ""`) and its shared layers |
-| `GET`    | `/brand-color`            | A site's theme color (query: `url`)                     |
-| `GET`    | `/favicon-preview`        | A site's favicon and its color (query: `url`)           |
-
-### Bookmark creation with inline category
-
-POST `/bookmarks` accepts `{ category: { create: { name: "New" } } }` to create a category inline during bookmark creation.
-
-## Lint & Format
-
-```sh
-bun run lint
-bun run format
-```
+- [Bookmarks and categories](docs/bookmarks.md): adding, coloring, moving and deleting them.
+- [Searching](docs/searching.md): what the box does, and adding search engines of your own.
+- [Running it](docs/running.md): as a service, as your browser's start page, and who can reach it.
+- [Your bookmarks file](docs/your-file.md): where it is, moving it, and sharing categories.
+- [Working on home-page](docs/code.md): the code, the API, the tests, and how these docs are made.
