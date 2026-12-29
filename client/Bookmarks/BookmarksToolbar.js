@@ -4,7 +4,6 @@ import { getSearchEngines } from '../api';
 import context, { takeTypedEarly } from '../context';
 
 import BookmarkDialog from './BookmarkDialog';
-import CategoryDialog from './CategoryDialog';
 import SearchEngineDialog from './SearchEngineDialog';
 import { fixLink, menuMaxWidth } from './util';
 
@@ -16,6 +15,7 @@ export default class BookmarksToolbar extends Toolbar {
 		wrap: { default: false },
 		// data: the search option collides with the this.search Input created in build()
 		search: { data: true },
+		addCategory: {},
 	};
 
 	build() {
@@ -96,7 +96,7 @@ export default class BookmarksToolbar extends Toolbar {
 					},
 					{
 						textContent: 'Add a category',
-						onPointerPress: () => new CategoryDialog(),
+						onPointerPress: () => this.options.addCategory(),
 					},
 					{
 						textContent: 'Add a search engine',

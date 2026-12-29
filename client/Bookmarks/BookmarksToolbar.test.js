@@ -28,6 +28,16 @@ describe('BookmarksToolbar', () => {
 		]);
 	});
 
+	test("Add a category is the view's own, which knows the layers it can be shared with", async () => {
+		const addCategory = mock();
+		const toolbar = new BookmarksToolbar({ search: () => {}, addCategory, appendTo: container });
+
+		(await findByRole(container, 'button', { name: 'Add' })).click();
+		toolbar.contextMenu.options.items.find(item => item.textContent === 'Add a category').onPointerPress();
+
+		expect(addCategory).toHaveBeenCalledTimes(1);
+	});
+
 	// The view joins the page only once its bookmarks load: a field focused before that would not keep it
 	test('what was typed before the field reached the page fills it and is searched, and the field takes focus then', async () => {
 		const searches = [];

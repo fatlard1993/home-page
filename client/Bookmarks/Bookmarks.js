@@ -59,6 +59,7 @@ export default class Bookmarks extends View {
 
 				this.options.search = term;
 			},
+			addCategory: () => this.addCategory(),
 		});
 		this.batchBar = new BatchEditBar({
 			appendTo: this.elem,
@@ -460,7 +461,7 @@ export default class Bookmarks extends View {
 					},
 					{
 						textContent: 'Add a category',
-						onPointerPress: () => new CategoryDialog({ layers: this.layers }),
+						onPointerPress: () => this.addCategory(),
 					},
 					{
 						textContent: 'Edit in batch',
@@ -471,6 +472,10 @@ export default class Bookmarks extends View {
 		]);
 
 		this.contextMenu.open({ x: event.clientX, y: event.clientY });
+	}
+
+	addCategory() {
+		new CategoryDialog({ layers: this.layers });
 	}
 
 	enterBatchEdit() {
