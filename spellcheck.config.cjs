@@ -66,5 +66,7 @@ module.exports = {
 		'unskipping',
 		'utf',
 		'xml',
+		'pageerror',
+		'networkidle0',
 	],
 };

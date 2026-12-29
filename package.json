@@ -20,6 +20,7 @@
 		"prepare:githooks": "[ -n \"$CI\" ] && exit 0 || (git config --local core.hooksPath .githooks || echo 'Cannot set core.hooksPath -- push checks will not run')",
 		"build": "bun run build:clean && vbc-build",
 		"build:clean": "rm -rf ./client/build/",
+		"screenshots": "bun scripts/screenshots.js",
 		"test": "bun test",
 		"start": "NODE_ENV=production bun server/index.js",
 		"dev": "NODE_ENV=development bun --hot server/index.js",
@@ -71,6 +72,7 @@
 		"globals": "^17.14.0",
 		"happy-dom": "^21.0.4",
 		"lldtdd": "^0.2.1",
-		"prettier": "3.10.1"
+		"prettier": "3.10.1",
+		"puppeteer-core": "^26.3.0"
 	}
 }
