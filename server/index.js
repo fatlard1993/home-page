@@ -4,11 +4,14 @@ import os from 'os';
 import path from 'path';
 
 import { devConsole, handleExit, serve } from '@vanilla-bean/components/app';
+import Log from '@vanilla-bean/log';
 import Argi from 'argi-cli';
 
 import database from './database';
 import router from './router';
 import { seedEngines } from './utils/search';
+
+const log = new Log({ tag: 'home-page' });
 
 handleExit();
 
@@ -28,7 +31,7 @@ const { options } = new Argi({
 	},
 });
 
-if (process.env.NODE_ENV === 'development') console.log('Options', options);
+if (process.env.NODE_ENV === 'development') log('Options', options);
 
 await database.init({ path: options.database });
 

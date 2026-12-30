@@ -3,6 +3,9 @@ import os from 'os';
 import path from 'path';
 
 import { openDatabase } from '@vanilla-bean/components/app';
+import Log from '@vanilla-bean/log';
+
+const log = new Log({ tag: 'home-page' });
 
 const COLLECTIONS = ['bookmarks', 'categories', 'searchEngines'];
 
@@ -66,7 +69,7 @@ const database = {
 
 			const layer = await openLayer(entry, resolveLayerPath(entry, local.db.path));
 
-			if (layer.db.data.layers?.length) console.warn(`${layer.db.path}: a layer's own layers are not followed`);
+			if (layer.db.data.layers?.length) log.warn(`${layer.db.path}: a layer's own layers are not followed`);
 
 			layers.push(layer);
 		}
@@ -88,7 +91,7 @@ const database = {
 			for (const collection of COLLECTIONS) {
 				for (const [id, record] of Object.entries(collections[collection])) {
 					if (database.owners[collection].has(id)) {
-						console.warn(`${layer.db.path}: ${collection} ${id} is also in an earlier layer; that one is used`);
+						log.warn(`${layer.db.path}: ${collection} ${id} is also in an earlier layer; that one is used`);
 						continue;
 					}
 

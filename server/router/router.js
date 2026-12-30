@@ -1,6 +1,7 @@
 import path from 'path';
 
 import { requestMatch, serveApp } from '@vanilla-bean/components/app';
+import Log from '@vanilla-bean/log';
 
 import database from '../database';
 
@@ -11,6 +12,8 @@ import { detectFavicon } from '../utils/faviconColor';
 import bookmarksRoutes from './bookmarks';
 import categoriesRoutes from './categories';
 import searchEnginesRoutes from './searchEngines';
+
+const log = new Log({ tag: 'home-page' });
 
 const router = async request => {
 	let match;
@@ -30,7 +33,7 @@ const router = async request => {
 		try {
 			return Response.json(await searchProvider(match.provider, match.term));
 		} catch (error) {
-			console.error(error);
+			log.error(error);
 
 			return new Response('Search Failed', { status: 500 });
 		}
